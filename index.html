@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>W-Chat Pro | حسابات محمية ودردشة فورية</title>
+    <!-- مكتبة PeerJS للاتصال المباشر -->
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <!-- مكتبات Firebase (Compat) لحفظ الحسابات والرسائل عبر الإنترنت -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <!-- أيقونات FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-dark: #0b141a;
+            --header-bg: #202c33;
+            --chat-bg: #0b141a;
+            --msg-out: #005c4b;
+            --msg-in: #202c33;
+            --accent: #00a884;
+            --accent-hover: #06cf9c;
+            --text-main: #e9edef;
+            --text-dim: #8696a0;
+            --border-color: #2a3942;
+            --danger: #ea0038;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #090e11;
+            color: var(--text-main);
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            height: 100%;
+            background-color: var(--bg-dark);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+            overflow: hidden;
+        }
+
+        .auth-screen {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(150deg, #111b21 0%, #0b141a 100%);
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            text-align: center;
+            overflow-y: auto;
+        }
+
+        .logo-circle {
+            width: 76px;
+            height: 76px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 36px;
+            color: #fff;
+            margin-bottom: 14px;
+            box-shadow: 0 0 25px rgba(0, 168, 132, 0.35);
+            flex-shrink: 0;
+        }
+
+        .auth-screen h1 {
+            font-size: 22px;
+            margin-bottom: 6px;
+        }
+
+        .auth-screen p {
+            font-size: 13px;
+            color: var(--text-dim);
+            margin-bottom: 18px;
+            line-height: 1.5;
+        }
+
+        .assigned-number-box {
+            background: var(--header-bg);
+            border: 1px dashed var(--accent);
+            padding: 12px 20px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            width: 100%;
+        }
+
+        .assigned-number-box span {
+            display: block;
+            font-size: 12px;
+            color: var(--text-dim);
+            margin-bottom: 4px;
+        }
+
+        .assigned-number-box strong {
+            font-size: 26px;
+            color: var(--accent-hover);
+            letter-spacing: 3px;
+            direction: ltr;
+            display: inline-block;
+        }
+
+        .input-group {
+            width: 100%;
+            margin-bottom: 12px;
+            position: relative;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 13px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--header-bg);
+            color: var(--text-main);
+            font-size: 15px;
+            outline: none;
+        }
+
+        .input-group input:focus {
+            border-color: var(--accent);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 10px;
+            background: var(--accent);
+            color: #0b141a;
+            font-weight: bold;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .switch-auth-link {
+            margin-top: 16px;
+            font-size: 13px;
+            color: var(--accent-hover);
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .main-header {
+            background: var(--header-bg);
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .brand-title {
+            font-size: 19px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .my-badge {
+            background: rgba(0, 168, 132, 0.15);
+            border: 1px solid var(--accent);
+            color: var(--accent-hover);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            direction: ltr;
+        }
+
+        .icon-btn-sm {
+            background: #2a3942;
+            border: none;
+            color: var(--text-main);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 13px;
+        }
+
+        .connection-bar {
+            background: #182229;
+            padding: 6px 14px;
+            font-size: 12px;
+            color: var(--text-dim);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #f1c40f;
+            display: inline-block;
+            margin-left: 6px;
+        }
+
+        .status-dot.online { background: var(--accent-hover); box-shadow: 0 0 8px var(--accent); }
+        .status-dot.offline { background: var(--danger); }
+
+        #contacts-view {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .empty-chats {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-dim);
+            padding: 30px;
+            text-align: center;
+        }
+
+        .empty-chats i {
+            font-size: 50px;
+            margin-bottom: 15px;
+            opacity: 0.4;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            padding: 13px 16px;
+            border-bottom: 1px solid rgba(42, 57, 66, 0.4);
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .contact-item:hover {
+            background: #182229;
+        }
+
+        .avatar {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: #2a3942;
+            color: var(--accent-hover);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 19px;
+            font-weight: bold;
+            margin-left: 13px;
+            flex-shrink: 0;
+        }
+
+        .contact-info {
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .contact-top {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .contact-name {
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        .contact-time {
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+
+        .contact-last-msg {
+            font-size: 13px;
+            color: var(--text-dim);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .unread-badge {
+            background: var(--accent);
+            color: #0b141a;
+            font-size: 11px;
+            font-weight: bold;
+            min-width: 20px;
+            height: 20px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0 6px;
+            margin-right: 8px;
+        }
+
+        .fab-btn {
+            position: absolute;
+            bottom: 22px;
+            left: 22px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: #0b141a;
+            border: none;
+            font-size: 22px;
+            box-shadow: 0 4px 15px rgba(0, 168, 132, 0.4);
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        #chat-view {
+            position: absolute;
+            inset: 0;
+            background: var(--chat-bg);
+            z-index: 20;
+            display: none;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            background: var(--header-bg);
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .back-btn {
+            background: none;
+            border: none;
+            color: var(--text-main);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        .chat-user-details {
+            flex: 1;
+        }
+
+        .chat-user-details h3 {
+            font-size: 16px;
+            margin-bottom: 2px;
+        }
+
+        .chat-user-details span {
+            font-size: 12px;
+            color: var(--accent-hover);
+        }
+
+        .messages-area {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .message {
+            max-width: 78%;
+            padding: 9px 12px;
+            border-radius: 12px;
+            font-size: 15px;
+            line-height: 1.4;
+            word-wrap: break-word;
+            animation: fadeIn 0.15s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.sent {
+            align-self: flex-start;
+            background: var(--msg-out);
+            border-top-right-radius: 2px;
+        }
+
+        .message.received {
+            align-self: flex-end;
+            background: var(--msg-in);
+            border-top-left-radius: 2px;
+        }
+
+        .msg-meta {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 4px;
+            font-size: 10px;
+            color: rgba(233, 237, 239, 0.65);
+            margin-top: 4px;
+        }
+
+        .msg-meta i.read {
+            color: #53bdeb;
+        }
+
+        .chat-input-bar {
+            background: var(--header-bg);
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chat-input-bar input {
+            flex: 1;
+            background: #2a3942;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 24px;
+            color: var(--text-main);
+            font-size: 15px;
+            outline: none;
+        }
+
+        .send-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: #0b141a;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            z-index: 50;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-box {
+            background: var(--header-bg);
+            width: 100%;
+            max-width: 360px;
+            border-radius: 16px;
+            padding: 22px;
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-box h3 {
+            margin-bottom: 14px;
+            font-size: 18px;
+        }
+
+        .modal-box input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-dark);
+            color: var(--text-main);
+            font-size: 15px;
+            outline: none;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .btn-secondary {
+            flex: 1;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-dim);
+            cursor: pointer;
+        }
+
+        #toast {
+            position: absolute;
+            top: 68px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2a3942;
+            color: #fff;
+            padding: 9px 18px;
+            border-radius: 20px;
+            font-size: 13px;
+            z-index: 200;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+            border: 1px solid var(--accent);
+            max-width: 90%;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div id="toast">تنبيه</div>
+
+    <!-- 1. شاشة إنشاء حساب جديد -->
+    <div class="auth-screen" id="register-screen">
+        <div class="logo-circle"><i class="fab fa-whatsapp"></i></div>
+        <h1>إنشاء حساب جديد</h1>
+        <p>تم توليد رقم جديد خاص بك. ضع كلمة مرور لحماية حسابك والاحتفاظ برسائلك عند تسجيل الدخول لاحقاً.</p>
+
+        <div class="assigned-number-box">
+            <span>رقمك الجديد:</span>
+            <strong id="reg-number-display">----</strong>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="reg-name-input" placeholder="الاسم ديالك (مثال: زهير)" maxlength="20">
+        </div>
+        <div class="input-group">
+            <input type="password" id="reg-pass-input" placeholder="أنشئ كلمة مرور (4 أحرف أو أرقام على الأقل)" maxlength="40">
+        </div>
+
+        <button class="btn-primary" onclick="handleRegister()">حفظ الرقم وإنشاء الحساب</button>
+
+        <div class="switch-auth-link" onclick="showScreen('login')">
+            عندي رقم وكلمة مرور من قبل؟ تسجيل الدخول
+        </div>
+    </div>
+
+    <!-- 2. شاشة تسجيل الدخول بالرقم وكلمة المرور -->
+    <div class="auth-screen" id="login-screen">
+        <div class="logo-circle"><i class="fas fa-lock"></i></div>
+        <h1>تسجيل الدخول</h1>
+        <p>أدخل رقمك وكلمة المرور لاسترجاع اسمك وجميع رسائلك ومحادثاتك المحفوظة.</p>
+
+        <div class="input-group">
+            <input type="tel" id="login-number-input" placeholder="رقم الحساب (مثال: 4821)" maxlength="6" style="direction: ltr; text-align: center; font-size: 18px; letter-spacing: 2px;">
+        </div>
+        <div class="input-group">
+            <input type="password" id="login-pass-input" placeholder="كلمة المرور">
+        </div>
+
+        <button class="btn-primary" onclick="handleLogin()">دخول واسترجاع الرسائل</button>
+
+        <div class="switch-auth-link" onclick="showScreen('register')">
+            ما عنديش حساب؟ توليد رقم جديد
+        </div>
+    </div>
+
+    <!-- 3. الشاشة الرئيسية للمحادثات -->
+    <div class="main-header">
+        <div class="brand-title">
+            <i class="fab fa-whatsapp" style="color: var(--accent);"></i>
+            <span>W-Chat</span>
+        </div>
+        <div class="header-actions">
+            <div class="my-badge" onclick="copyMyNumber()" title="اضغط لنسخ رقمك">
+                <i class="fas fa-copy"></i>
+                <span id="header-my-number">0000</span>
+            </div>
+            <button class="icon-btn-sm" onclick="lockSession()" title="قفل / تسجيل خروج">
+                <i class="fas fa-sign-out-alt"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="connection-bar">
+        <div>
+            <span class="status-dot" id="network-dot"></span>
+            <span id="network-text">جاري الاتصال...</span>
+        </div>
+        <div id="header-my-name" style="color: var(--text-main); font-weight: bold;"></div>
+    </div>
+
+    <div id="contacts-view">
+        <div class="empty-chats" id="empty-state">
+            <i class="fas fa-comments"></i>
+            <p>لا توجد محادثات بعد.<br>اضغط على الزر الأخضر بالأسفل وأدخل رقم صديقك للبدء.</p>
+        </div>
+        <div id="contacts-list"></div>
+    </div>
+
+    <button class="fab-btn" onclick="openNewChatModal()">
+        <i class="fas fa-comment-medical"></i>
+    </button>
+
+    <!-- 4. شاشة الدردشة الداخلية -->
+    <div id="chat-view">
+        <div class="chat-header">
+            <button class="back-btn" onclick="closeChat()"><i class="fas fa-arrow-right"></i></button>
+            <div class="avatar" id="chat-avatar" style="width: 40px; height: 40px; font-size: 16px;">?</div>
+            <div class="chat-user-details">
+                <h3 id="chat-partner-name">الاسم</h3>
+                <span id="chat-partner-status">رقم: 0000</span>
+            </div>
+        </div>
+
+        <div class="messages-area" id="messages-area"></div>
+
+        <div class="chat-input-bar">
+            <input type="text" id="message-input" placeholder="اكتب رسالة..." autocomplete="off" onkeypress="handleKeyPress(event)" oninput="sendTypingSignal()">
+            <button class="send-btn" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <!-- نافذة بدء محادثة جديدة -->
+    <div class="modal-overlay" id="new-chat-modal">
+        <div class="modal-box">
+            <h3>محادثة جديدة</h3>
+            <input type="tel" id="target-number-input" placeholder="أدخل رقم صديقك (مثال: 4821)" maxlength="6" style="direction: ltr; text-align: center; font-size: 18px; letter-spacing: 2px;">
+            <input type="text" id="target-name-input" placeholder="اسم الصديق (اختياري)" maxlength="20">
+            <div class="modal-actions">
+                <button class="btn-secondary" onclick="closeNewChatModal()">إلغاء</button>
+                <button class="btn-primary" style="flex: 1;" onclick="startNewChat()">مراسلة</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyDa9a7AUWhgM3cyLHZrLEf-VPNAPtZgzNc",
+        authDomain: "chat-eae80.firebaseapp.com",
+        databaseURL: "https://chat-eae80-default-rtdb.firebaseio.com",
+        projectId: "chat-eae80",
+        storageBucket: "chat-eae80.firebasestorage.app",
+        messagingSenderId: "1010463819319",
+        appId: "1:1010463819319:web:9ca874ff9f6ecec24ea1b2"
+    };
+
+    const SESSION_KEY = 'wchat_active_session_v2';
+    const LOCAL_ACCOUNTS_KEY = 'wchat_local_accounts_v2';
+    const APP_PREFIX = 'wchat-ma-net-';
+
+    let db = null;
+    let isCloudEnabled = false;
+    let currentUser = null;
+    let chatsData = {};
+    let peer = null;
+    let connections = {};
+    let activeChatNumber = null;
+    let generatedNewNumber = null;
+    let typingTimeout = null;
+    let failedAttempts = {};
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playNotificationSound() {
+        try {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(900, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.15);
+        } catch (e) {}
+    }
+
+    async function hashPassword(password) {
+        const enc = new TextEncoder();
+        const buf = await crypto.subtle.digest('SHA-256', enc.encode(password));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function initFirebaseIfConfigured() {
+        if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.databaseURL) {
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(FIREBASE_CONFIG);
+                }
+                db = firebase.database();
+                isCloudEnabled = true;
+            } catch (e) {
+                isCloudEnabled = false;
+            }
+        }
+    }
+
+    async function prepareNewUniqueNumber() {
+        for (let i = 0; i < 15; i++) {
+            const candidate = String(Math.floor(1000 + Math.random() * 9000));
+            const exists = await checkAccountExists(candidate);
+            if (!exists) {
+                generatedNewNumber = candidate;
+                document.getElementById('reg-number-display').innerText = candidate;
+                return;
+            }
+        }
+        generatedNewNumber = String(Math.floor(10000 + Math.random() * 89999));
+        document.getElementById('reg-number-display').innerText = generatedNewNumber;
+    }
+
+    function getLocalAccounts() {
+        try { return JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY) || '{}'); }
+        catch (e) { return {}; }
+    }
+
+    function saveLocalAccounts(accounts) {
+        localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
+    }
+
+    async function checkAccountExists(number) {
+        const localAccs = getLocalAccounts();
+        if (localAccs[number]) return true;
+
+        if (isCloudEnabled && db) {
+            try {
+                const snap = await db.ref(`users/${number}/profile`).get();
+                return snap.exists();
+            } catch (e) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    async function getAccountRecord(number) {
+        if (isCloudEnabled && db) {
+            try {
+                const snap = await db.ref(`users/${number}`).get();
+                if (snap.exists()) {
+                    const val = snap.val();
+                    return {
+                        profile: val.profile || null,
+                        chats: val.chats || {}
+                    };
+                }
+            } catch (e) {}
+        }
+        const localAccs = getLocalAccounts();
+        return localAccs[number] || null;
+    }
+
+    async function persistAccountRecord(number, profile, chats) {
+        const localAccs = getLocalAccounts();
+        localAccs[number] = { profile, chats };
+        saveLocalAccounts(localAccs);
+
+        if (isCloudEnabled && db) {
+            try {
+                await db.ref(`users/${number}`).set({ profile, chats });
+            } catch (e) {}
+        }
+    }
+
+    function showScreen(mode) {
+        document.getElementById('register-screen').style.display = mode === 'register' ? 'flex' : 'none';
+        document.getElementById('login-screen').style.display = mode === 'login' ? 'flex' : 'none';
+        if (mode === 'register') {
+            prepareNewUniqueNumber();
+        }
+    }
+
+    window.onload = async () => {
+        initFirebaseIfConfigured();
+
+        const savedSession = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
+        if (savedSession) {
+            try {
+                const sess = JSON.parse(savedSession);
+                const record = await getAccountRecord(sess.number);
+                if (record && record.profile && record.profile.passHash === sess.passHash) {
+                    currentUser = record.profile;
+                    chatsData = record.chats || {};
+                    enterMainApp();
+                    return;
+                }
+            } catch (e) {}
+        }
+
+        showScreen('register');
+    };
+
+    async function handleRegister() {
+        const nameInput = document.getElementById('reg-name-input').value.trim();
+        const passInput = document.getElementById('reg-pass-input').value;
+
+        if (!passInput || passInput.length < 4) {
+            showToast('أدخل كلمة مرور من 4 أحرف أو أرقام على الأقل!');
+            return;
+        }
+
+        const number = generatedNewNumber || String(Math.floor(1000 + Math.random() * 9000));
+        if (await checkAccountExists(number)) {
+            await prepareNewUniqueNumber();
+            showToast('تم تحديث الرقم، أعد الضغط على حفظ.');
+            return;
+        }
+
+        const passHash = await hashPassword(passInput);
+        const profile = {
+            number: number,
+            name: nameInput || `مستخدم ${number}`,
+            passHash: passHash,
+            createdAt: Date.now()
+        };
+
+        currentUser = profile;
+        chatsData = {};
+
+        await persistAccountRecord(number, profile, chatsData);
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ number, passHash }));
+
+        document.getElementById('reg-pass-input').value = '';
+        showToast(`تم إنشاء حسابك بالرقم ${number}`);
+        enterMainApp();
+    }
+
+    async function handleLogin() {
+        const numInput = document.getElementById('login-number-input').value.trim();
+        const passInput = document.getElementById('login-pass-input').value;
+
+        if (!numInput || !passInput) {
+            showToast('أدخل الرقم وكلمة المرور معاً!');
+            return;
+        }
+
+        const attemptInfo = failedAttempts[numInput] || { count: 0, lockUntil: 0 };
+        if (Date.now() < attemptInfo.lockUntil) {
+            const sec = Math.ceil((attemptInfo.lockUntil - Date.now()) / 1000);
+            showToast(`تم القفل مؤقتاً، حاول بعد ${sec} ثانية.`);
+            return;
+        }
+
+        const record = await getAccountRecord(numInput);
+        if (!record || !record.profile) {
+            showToast('هذا الرقم غير مسجل!');
+            return;
+        }
+
+        const inputHash = await hashPassword(passInput);
+        if (inputHash !== record.profile.passHash) {
+            attemptInfo.count += 1;
+            if (attemptInfo.count >= 4) {
+                attemptInfo.lockUntil = Date.now() + 20000;
+                attemptInfo.count = 0;
+            }
+            failedAttempts[numInput] = attemptInfo;
+            showToast('كلمة المرور غير صحيحة!');
+            return;
+        }
+
+        failedAttempts[numInput] = { count: 0, lockUntil: 0 };
+        currentUser = record.profile;
+        chatsData = record.chats || {};
+
+        localStorage.setItem(SESSION_KEY, JSON.stringify({
+            number: currentUser.number,
+            passHash: currentUser.passHash
+        }));
+
+        document.getElementById('login-pass-input').value = '';
+        showToast(`مرحباً ${currentUser.name}، تم استرجاع رسائلك.`);
+        enterMainApp();
+    }
+
+    function lockSession() {
+        localStorage.removeItem(SESSION_KEY);
+        sessionStorage.removeItem(SESSION_KEY);
+        if (peer && !peer.destroyed) {
+            peer.destroy();
+        }
+        connections = {};
+        currentUser = null;
+        showScreen('login');
+    }
+
+    function enterMainApp() {
+        document.getElementById('register-screen').style.display = 'none';
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('header-my-number').innerText = currentUser.number;
+        document.getElementById('header-my-name').innerText = currentUser.name;
+        renderContactsList();
+        connectToPeerNetwork();
+    }
+
+    async function saveAllUserData() {
+        if (!currentUser) return;
+        await persistAccountRecord(currentUser.number, currentUser, chatsData);
+    }
+
+    function connectToPeerNetwork() {
+        if (!currentUser) return;
+        const peerId = APP_PREFIX + currentUser.number;
+
+        peer = new Peer(peerId, {
+            debug: 0,
+            config: {
+                iceServers: [
+                    { urls: 'stun:stun.l.google.com:19302' },
+                    { urls: 'stun:stun1.l.google.com:19302' },
+                    { urls: 'stun:global.stun.twilio.com:3478' }
+                ]
+            }
+        });
+
+        peer.on('open', () => {
+            updateNetworkStatus(true, isCloudEnabled ? 'متصل + مزامنة سحابية' : 'متصل وجاهز للاستقبال');
+            Object.keys(chatsData).forEach(num => connectToFriend(num, false));
+        });
+
+        peer.on('connection', (conn) => setupConnectionHandlers(conn));
+
+        peer.on('disconnected', () => {
+            updateNetworkStatus(false, 'انقطع الاتصال، جاري المحاولة...');
+            setTimeout(() => { if (peer && !peer.destroyed) peer.reconnect(); }, 3000);
+        });
+
+        peer.on('error', () => {
+            updateNetworkStatus(false, 'ضعف في الشبكة - يعمل في الخلفية');
+        });
+    }
+
+    function updateNetworkStatus(isOnline, text) {
+        const dot = document.getElementById('network-dot');
+        const label = document.getElementById('network-text');
+        dot.className = 'status-dot ' + (isOnline ? 'online' : 'offline');
+        label.innerText = text;
+    }
+
+    function connectToFriend(targetNum, showFeedback = true) {
+        if (!currentUser || !peer || peer.disconnected) return null;
+        if (targetNum === currentUser.number) {
+            if (showFeedback) showToast('لا يمكنك مراسلة نفسك!');
+            return null;
+        }
+        if (connections[targetNum] && connections[targetNum].open) {
+            return connections[targetNum];
+        }
+        const conn = peer.connect(APP_PREFIX + targetNum, { reliable: true });
+        setupConnectionHandlers(conn, targetNum);
+        return conn;
+    }
+
+    function setupConnectionHandlers(conn, knownTargetNum = null) {
+        const remoteNum = knownTargetNum || conn.peer.replace(APP_PREFIX, '');
+
+        conn.on('open', () => {
+            connections[remoteNum] = conn;
+            conn.send({
+                type: 'HELLO',
+                number: currentUser.number,
+                name: currentUser.name
+            });
+            flushPendingMessages(remoteNum);
+
+            if (activeChatNumber === remoteNum) {
+                document.getElementById('chat-partner-status').innerText = 'متصل الآن';
+            }
+        });
+
+        conn.on('data', (data) => handleIncomingData(remoteNum, data));
+
+        conn.on('close', () => {
+            delete connections[remoteNum];
+            if (activeChatNumber === remoteNum) {
+                document.getElementById('chat-partner-status').innerText = `رقم: ${remoteNum}`;
+            }
+        });
+    }
+
+    async function handleIncomingData(senderNum, data) {
+        if (!chatsData[senderNum]) {
+            chatsData[senderNum] = {
+                name: data.name || `رقم ${senderNum}`,
+                unread: 0,
+                messages: []
+            };
+        }
+
+        if (data.type === 'HELLO') {
+            if (data.name && chatsData[senderNum].name.startsWith('رقم ')) {
+                chatsData[senderNum].name = data.name;
+                await saveAllUserData();
+                renderContactsList();
+                if (activeChatNumber === senderNum) {
+                    document.getElementById('chat-partner-name').innerText = data.name;
+                }
+            }
+        } else if (data.type === 'CHAT') {
+            const msgObj = {
+                id: data.id,
+                text: data.text,
+                sender: 'them',
+                time: data.time,
+                status: 'read'
+            };
+
+            if (!chatsData[senderNum].messages.some(m => m.id === data.id)) {
+                chatsData[senderNum].messages.push(msgObj);
+                playNotificationSound();
+
+                if (activeChatNumber === senderNum) {
+                    appendMessageToUI(msgObj);
+                } else {
+                    chatsData[senderNum].unread = (chatsData[senderNum].unread || 0) + 1;
+                    showToast(`رسالة جديدة من ${chatsData[senderNum].name}`);
+                }
+
+                await saveAllUserData();
+                renderContactsList();
+            }
+
+            if (connections[senderNum] && connections[senderNum].open) {
+                connections[senderNum].send({ type: 'ACK', msgId: data.id });
+            }
+        } else if (data.type === 'ACK') {
+            const msg = chatsData[senderNum].messages.find(m => m.id === data.msgId);
+            if (msg) {
+                msg.status = 'read';
+                await saveAllUserData();
+                if (activeChatNumber === senderNum) {
+                    const icon = document.getElementById(`status-${data.msgId}`);
+                    if (icon) icon.className = 'fas fa-check-double read';
+                }
+            }
+        } else if (data.type === 'TYPING') {
+            if (activeChatNumber === senderNum) {
+                const statusEl = document.getElementById('chat-partner-status');
+                statusEl.innerText = 'يكتب الآن...';
+                clearTimeout(typingTimeout);
+                typingTimeout = setTimeout(() => {
+                    statusEl.innerText = connections[senderNum]?.open ? 'متصل الآن' : `رقم: ${senderNum}`;
+                }, 2000);
+            }
+        }
+    }
+
+    async function sendMessage() {
+        const input = document.getElementById('message-input');
+        const text = input.value.trim();
+        if (!text || !activeChatNumber || !currentUser) return;
+
+        const now = new Date();
+        const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+        const msgId = Date.now() + '-' + Math.floor(Math.random() * 1000);
+
+        const msgObj = {
+            id: msgId,
+            text: text,
+            sender: 'me',
+            time: timeStr,
+            status: 'pending'
+        };
+
+        chatsData[activeChatNumber].messages.push(msgObj);
+        appendMessageToUI(msgObj);
+        renderContactsList();
+        input.value = '';
+
+        const conn = connectToFriend(activeChatNumber, false);
+        if (conn && conn.open) {
+            conn.send({
+                type: 'CHAT',
+                id: msgId,
+                text: text,
+                time: timeStr,
+                name: currentUser.name
+            });
+            msgObj.status = 'sent';
+            const icon = document.getElementById(`status-${msgId}`);
+            if (icon) icon.className = 'fas fa-check-double';
+        }
+
+        await saveAllUserData();
+    }
+
+    async function flushPendingMessages(targetNum) {
+        const chat = chatsData[targetNum];
+        const conn = connections[targetNum];
+        if (!chat || !conn || !conn.open || !currentUser) return;
+
+        let changed = false;
+        chat.messages.forEach(msg => {
+            if (msg.sender === 'me' && msg.status === 'pending') {
+                conn.send({
+                    type: 'CHAT',
+                    id: msg.id,
+                    text: msg.text,
+                    time: msg.time,
+                    name: currentUser.name
+                });
+                msg.status = 'sent';
+                changed = true;
+                const icon = document.getElementById(`status-${msg.id}`);
+                if (icon) icon.className = 'fas fa-check-double';
+            }
+        });
+        if (changed) await saveAllUserData();
+    }
+
+    function sendTypingSignal() {
+        if (activeChatNumber && connections[activeChatNumber]?.open) {
+            connections[activeChatNumber].send({ type: 'TYPING' });
+        }
+    }
+
+    function handleKeyPress(e) {
+        if (e.key === 'Enter') sendMessage();
+    }
+
+    function renderContactsList() {
+        const listEl = document.getElementById('contacts-list');
+        const emptyEl = document.getElementById('empty-state');
+        const numbers = Object.keys(chatsData);
+
+        if (numbers.length === 0) {
+            emptyEl.style.display = 'flex';
+            listEl.innerHTML = '';
+            return;
+        }
+
+        emptyEl.style.display = 'none';
+        listEl.innerHTML = '';
+
+        numbers.sort((a, b) => {
+            const lastA = chatsData[a].messages.slice(-1)[0]?.id || 0;
+            const lastB = chatsData[b].messages.slice(-1)[0]?.id || 0;
+            return String(lastB).localeCompare(String(lastA));
+        });
+
+        numbers.forEach(num => {
+            const chat = chatsData[num];
+            const lastMsg = chat.messages[chat.messages.length - 1];
+            const lastText = lastMsg ? (lastMsg.sender === 'me' ? `أنت: ${lastMsg.text}` : lastMsg.text) : `رقم: ${num}`;
+            const lastTime = lastMsg ? lastMsg.time : '';
+            const initial = chat.name.charAt(0).toUpperCase();
+
+            const item = document.createElement('div');
+            item.className = 'contact-item';
+            item.onclick = () => openChat(num);
+            item.innerHTML = `
+                <div class="avatar">${initial}</div>
+                <div class="contact-info">
+                    <div class="contact-top">
+                        <span class="contact-name">${escapeHTML(chat.name)} <small style="color:var(--text-dim); font-weight:normal;">(${num})</small></span>
+                        <span class="contact-time">${lastTime}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span class="contact-last-msg">${escapeHTML(lastText)}</span>
+                        ${chat.unread > 0 ? `<span class="unread-badge">${chat.unread}</span>` : ''}
+                    </div>
+                </div>
+            `;
+            listEl.appendChild(item);
+        });
+    }
+
+    async function openChat(num) {
+        activeChatNumber = num;
+        const chat = chatsData[num];
+        chat.unread = 0;
+        await saveAllUserData();
+        renderContactsList();
+
+        document.getElementById('chat-partner-name').innerText = chat.name;
+        document.getElementById('chat-avatar').innerText = chat.name.charAt(0).toUpperCase();
+
+        const isOnline = connections[num] && connections[num].open;
+        document.getElementById('chat-partner-status').innerText = isOnline ? 'متصل الآن' : `رقم: ${num}`;
+
+        const area = document.getElementById('messages-area');
+        area.innerHTML = '';
+        chat.messages.forEach(msg => appendMessageToUI(msg));
+
+        document.getElementById('chat-view').style.display = 'flex';
+        connectToFriend(num, false);
+    }
+
+    function closeChat() {
+        activeChatNumber = null;
+        document.getElementById('chat-view').style.display = 'none';
+    }
+
+    function appendMessageToUI(msg) {
+        const area = document.getElementById('messages-area');
+        const div = document.createElement('div');
+        div.className = `message ${msg.sender === 'me' ? 'sent' : 'received'}`;
+
+        let statusIcon = '';
+        if (msg.sender === 'me') {
+            const iconClass = msg.status === 'read' ? 'fas fa-check-double read' : (msg.status === 'sent' ? 'fas fa-check-double' : 'far fa-clock');
+            statusIcon = `<i id="status-${msg.id}" class="${iconClass}"></i>`;
+        }
+
+        div.innerHTML = `
+            <div>${escapeHTML(msg.text)}</div>
+            <div class="msg-meta">
+                <span>${msg.time}</span>
+                ${statusIcon}
+            </div>
+        `;
+        area.appendChild(div);
+        area.scrollTop = area.scrollHeight;
+    }
+
+    function openNewChatModal() {
+        document.getElementById('target-number-input').value = '';
+        document.getElementById('target-name-input').value = '';
+        document.getElementById('new-chat-modal').style.display = 'flex';
+    }
+
+    function closeNewChatModal() {
+        document.getElementById('new-chat-modal').style.display = 'none';
+    }
+
+    async function startNewChat() {
+        const num = document.getElementById('target-number-input').value.trim();
+        const customName = document.getElementById('target-name-input').value.trim();
+
+        if (!num || num.length < 3) {
+            showToast('أدخل رقماً صحيحاً!');
+            return;
+        }
+        if (currentUser && num === currentUser.number) {
+            showToast('هذا رقمك الشخصي!');
+            return;
+        }
+
+        if (!chatsData[num]) {
+            chatsData[num] = {
+                name: customName || `رقم ${num}`,
+                unread: 0,
+                messages: []
+            };
+        } else if (customName) {
+            chatsData[num].name = customName;
+        }
+
+        await saveAllUserData();
+        closeNewChatModal();
+        openChat(num);
+    }
+
+    function copyMyNumber() {
+        if (!currentUser) return;
+        navigator.clipboard.writeText(currentUser.number);
+        showToast(`تم نسخ رقمك: ${currentUser.number}`);
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.innerText = msg;
+        toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 2600);
+    }
+
+    function escapeHTML(str) {
+        return str.replace(/[&<>'"]/g, tag => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+        }[tag]));
+    }
+</script>
+</body>
+</html>
